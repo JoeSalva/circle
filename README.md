@@ -6,7 +6,7 @@ The project is organized as a production-style API rather than a tutorial protot
 
 ## 🌐 Live Demo
 
-**This API is deployed and running:** <[https://salvagain.pythonanywhere.com](https://salvagain.pythonanywhere.com/circle/schema/swagger-ui/)>
+**This API is deployed and running:** <https://salvagain.pythonanywhere.com/circle/schema/swagger-ui/>
 
 - 📖 **Interactive docs (Swagger UI):** <https://salvagain.pythonanywhere.com/circle/schema/swagger-ui/> — open any endpoint, click **Try it out**, and run it in your browser
 - 📄 **ReDoc documentation:** <https://salvagain.pythonanywhere.com/circle/schema/redoc/>
