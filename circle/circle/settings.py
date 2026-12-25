@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     'authentication',
     'user_profile',
     'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
     # 'rest_framework.authtoken',
     'corsheaders',
     'drf_spectacular',
@@ -212,6 +213,11 @@ if 'test' in sys.argv:
     REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
         scope: None for scope in THROTTLE_RATES
     }
+
+SIMPLE_JWT = {
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+}
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Circle — Social Media REST API',

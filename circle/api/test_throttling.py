@@ -107,6 +107,19 @@ class AuthNotBlockedByAnonymousLimitTestCase(ThrottleTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
 
+class AuthThrottleTestCase(ThrottleTestCase):
+    def test_logout_returns_429_at_auth_limit(self):
+        user = User.objects.create_user(username='authuser', password=PASSWORD)
+        self.client.force_authenticate(user=user)
+
+        for _ in range(10):
+            response = self.client.post('/auth/logout/', {'refresh': 'bad'})
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        response = self.client.post('/auth/logout/', {'refresh': 'bad'})
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+
 class WriteThrottleTestCase(ThrottleTestCase):
     def setUp(self):
         super().setUp()
