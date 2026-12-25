@@ -1,5 +1,6 @@
 import uuid
 from django.db import models
+from django.db.models import Q
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import AbstractUser
 
@@ -9,8 +10,31 @@ class User(AbstractUser):
     pass
 
 
+class PostQuerySet(models.QuerySet):
+    """Queryset for posts with visibility rules."""
+
+    def visible_to(self, user):
+        """Return posts the user can see.
+
+        Public posts are visible to everyone. Private posts are visible to
+        the owner and to users who follow the owner.
+        """
+        if not getattr(user, 'is_authenticated', False):
+            return self.filter(visibility='public')
+        followed_ids = Following.objects.filter(
+            follower=user
+        ).values('following_id')
+        return self.filter(
+            Q(visibility='public')
+            | Q(user=user)
+            | Q(user_id__in=followed_ids)
+        )
+
+
 class Post(models.Model):
     """User post model with visibility controls."""
+    objects = PostQuerySet.as_manager()
+
     VISIBILITY_CHOICES = [
         ('public', 'Public'),
         ('private', 'Private'),

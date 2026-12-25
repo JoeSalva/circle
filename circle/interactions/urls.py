@@ -1,4 +1,4 @@
-from django.urls import path, include
+from django.urls import path
 from interactions.views import ToggleLikeAPIView, CommentPostAPIView, ToggleFollowAPIView, FollowersListAPIView, FollowingListAPIView, ToggleSaveAPIView
 
 urlpatterns = [

@@ -82,9 +82,6 @@ class SinglePostSerializer(serializers.ModelSerializer):
     
     def get_is_liked(self, obj) -> bool:
         """Check if current user has liked this post."""
-        if self.context.get("liked_post_endpoint"):
-            return True
-
         user = self.context['request'].user
         if not user.is_authenticated:
             return False
@@ -97,9 +94,6 @@ class SinglePostSerializer(serializers.ModelSerializer):
     
     def get_is_saved(self, obj) -> bool:
         """Check if current user has saved this post."""
-        if self.context.get('saved_post_endpoint'):
-            return True
-
         user = self.context['request'].user
 
         if not user.is_authenticated:

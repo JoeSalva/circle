@@ -37,7 +37,7 @@ BASE_DIR = pathlib.Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-h%2z3$#_)b0(i^2u)+_m880d@a9m0x2du#m%e#bre@8fd)zh%l')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
+DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
@@ -129,7 +129,7 @@ else:
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': 'circle_db',
             'USER': 'salva',
-            'PASSWORD': '    ',
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
             'HOST': 'localhost',
             'PORT': '5432',
         }
@@ -185,20 +185,33 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
-    # 'DEFAULT_THROTTLE_CLASSES': [
-    #     'rest_framework.throttling.AnonRateThrottle',
-    #     'rest_framework.throttling.ScopedRateThrottle'
-    # ],
-    # 'DEFAULT_THROTTLE_RATES': {
-    #     'anon': '2/minute',
-    #     'posts': '2/minute',
-    #     'profiles': '4/minute'
-    # },
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.ScopedRateThrottle'
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '2/minute',
+        'login': '5/minute',
+        'signup': '5/minute',
+        'auth': '10/minute',
+        'reads': '60/minute',
+        'writes': '20/minute',
+        'posts': '2/minute',
+        'profiles': '4/minute',
+        'docs': '30/minute'
+    },
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
     'PAGE_SIZE': 10,
 }
+
+# Tests share one cache, so throttle counters would leak between tests.
+# DRF treats a rate of None as no limit. Throttle tests patch real rates back.
+THROTTLE_RATES = REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'].copy()
+if 'test' in sys.argv:
+    REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
+        scope: None for scope in THROTTLE_RATES
+    }
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Circle — Social Media REST API',
