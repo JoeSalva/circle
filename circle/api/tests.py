@@ -1,4 +1,7 @@
-from django.test import TestCase
+from unittest.mock import patch
+
+from django.core import mail
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 from rest_framework import status
 from core.models import User, Post
@@ -61,3 +64,39 @@ class PostAPITestCase(TestCase):
         self.client.force_authenticate(user=self.user2) # type: ignore
         response = self.client.delete(f'/posts/{self.post.post_id}')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class PostCreateEmailTestCase(TestCase):
+    """Test the success email for both post create endpoints."""
+
+    create_urls = ['/posts/', '/user/me/posts/']
+
+    def setUp(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            username='emailuser',
+            password='test123',
+            email='emailuser@example.com',
+        )
+        self.client.force_authenticate(user=self.user)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_create_sends_email_after_commit(self):
+        for url in self.create_urls:
+            with self.subTest(url=url):
+                mail.outbox.clear()
+                with self.captureOnCommitCallbacks(execute=True):
+                    response = self.client.post(url, {'post': 'New post'})
+                self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+                self.assertEqual(len(mail.outbox), 1)
+                self.assertEqual(mail.outbox[0].to, ['emailuser@example.com'])
+
+    @patch('api.tasks.send_mail', side_effect=Exception('mail down'))
+    def test_create_succeeds_when_email_fails(self, mock_send_mail):
+        with self.assertLogs('api.tasks', level='ERROR'):
+            for url in self.create_urls:
+                with self.subTest(url=url):
+                    with self.captureOnCommitCallbacks(execute=True):
+                        response = self.client.post(url, {'post': 'New post'})
+                    self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(mock_send_mail.call_count, 2)

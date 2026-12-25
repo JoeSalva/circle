@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import PageNumberPagination
 from django.shortcuts import get_object_or_404
 from core.throttling import ReadThrottleMixin
+from api.tasks import schedule_post_successful_email
 
 
 def visible_posts_count(user):
@@ -105,7 +106,8 @@ class LoggedUserPostsListCreate(ReadThrottleMixin, generics.ListCreateAPIView):
             ).order_by('-created_at')
     
     def perform_create(self, serializer):
-        return serializer.save(user=self.request.user)
+        post = serializer.save(user=self.request.user)
+        schedule_post_successful_email(post.post_id, self.request.user.email)
 
 
 class UserPostsListAPIView(ReadThrottleMixin, generics.ListAPIView):

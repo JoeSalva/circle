@@ -9,7 +9,7 @@ from rest_framework.pagination import PageNumberPagination
 from .filters import PostFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
-from api.tasks import send_post_successful_email
+from api.tasks import schedule_post_successful_email
 from core.throttling import ReadThrottleMixin
 
 
@@ -101,7 +101,7 @@ class PostListCreateAPIView(ReadThrottleMixin, generics.ListCreateAPIView):
     
     def perform_create(self, serializer):
         post = serializer.save(user=self.request.user)
-        send_post_successful_email.delay(post.post_id, self.request.user.email) #type:ignore
+        schedule_post_successful_email(post.post_id, self.request.user.email)
 
     
 class FollowingPostsListAPIView(ReadThrottleMixin, generics.ListAPIView):
