@@ -65,6 +65,32 @@ circle/
 - `Following`: unique follower/following relationship between users.
 - `Saved`: unique user/post relationship for saved posts.
 
+## Visibility Rule
+
+- **Public posts** are visible to everyone, including anonymous users.
+- **Private posts** are visible only to the post owner and to users who follow the owner.
+- A user who cannot see a post gets `404 Not Found`.
+
+All post reads and profile post counts follow this rule.
+
+## Throttle Limits
+
+Requests are limited per scope. Logged-in users are counted by user ID. Anonymous requests are counted by IP address.
+
+| Scope | Limit | Applies to |
+| --- | --- | --- |
+| `anon` | 2/minute | Anonymous reads: `GET /posts/` and `GET /posts/<post_id>` |
+| `login` | 5/minute | `POST /api/token/` |
+| `signup` | 5/minute | `POST /auth/signup/` |
+| `auth` | 10/minute | `POST /api/token/refresh/`, `POST /auth/logout/` |
+| `reads` | 60/minute | Logged-in reads (`GET`/`HEAD`) of posts, feeds, comments, followers/following, and profiles (except the profile list) |
+| `writes` | 20/minute | Like, save, follow, comment create, profile update |
+| `posts` | 2/minute | Post create, update, and delete |
+| `profiles` | 4/minute | `GET /users/profile/` (profile list) |
+| `docs` | 30/minute | OpenAPI schema, Swagger UI, and ReDoc |
+
+Auth endpoints use their own scopes. Hitting the anonymous read limit does not block login, signup, token refresh, or logout.
+
 ## API Overview
 
 ### Authentication
@@ -73,7 +99,8 @@ circle/
 | --- | --- | --- |
 | `POST` | `/auth/signup/` | Register a new user |
 | `POST` | `/api/token/` | Obtain JWT access and refresh tokens |
-| `POST` | `/api/token/refresh/` | Refresh an access token |
+| `POST` | `/api/token/refresh/` | Refresh an access token and get a new refresh token; the old refresh token is blacklisted |
+| `POST` | `/auth/logout/` | Blacklist the refresh token in the body (requires an access token) |
 
 ### Posts and Feeds
 
