@@ -1,4 +1,5 @@
 from django.test import TestCase
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from .models import User, Post, Like, Comment, Following, Saved
 
@@ -57,6 +58,20 @@ class PostModelTestCase(TestCase):
         post2 = Post.objects.create(user=self.user, post='Second post')
         posts = Post.objects.all()
         self.assertEqual(posts[0], post2)
+
+
+class PostCacheInvalidationTestCase(TestCase):
+    """Test cases for post cache invalidation."""
+
+    def test_post_save_and_delete_keep_other_cache_keys(self):
+        """Saving or deleting a post must not clear unrelated cache keys."""
+        user = User.objects.create_user(username='cacheuser', password='test')
+        cache.set('throttle_reads_1', 2)
+
+        post = Post.objects.create(user=user, post='Test post')
+        post.delete()
+
+        self.assertEqual(cache.get('throttle_reads_1'), 2)
 
 
 class LikeModelTestCase(TestCase):
