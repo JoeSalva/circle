@@ -146,3 +146,14 @@ class LogoutAPITestCase(TestCase):
         """Test logout without an access token."""
         response = self.client.post('/auth/logout/', {'refresh': self.refresh})
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_schema_lists_refresh_field_for_logout(self):
+        """Test the OpenAPI schema shows the refresh field in the logout body."""
+        from drf_spectacular.generators import SchemaGenerator
+
+        schema = SchemaGenerator().get_schema(request=None, public=True)
+        operation = schema['paths']['/auth/logout/']['post']
+        body_schema = operation['requestBody']['content']['application/json']['schema']
+        schema_name = body_schema['$ref'].split('/')[-1]
+        properties = schema['components']['schemas'][schema_name]['properties']
+        self.assertIn('refresh', properties)

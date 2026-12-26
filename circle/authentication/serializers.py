@@ -22,3 +22,8 @@ class SignUpSerializer(serializers.ModelSerializer):
             password = validated_data['password']
         )
         return user
+
+
+class LogoutSerializer(serializers.Serializer):
+    """Request body for the logout endpoint."""
+    refresh = serializers.CharField()

@@ -1,4 +1,4 @@
-from .serializers import SignUpSerializer
+from .serializers import SignUpSerializer, LogoutSerializer
 from core.models import User
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -27,16 +27,14 @@ class RefreshTokenAPIView(TokenRefreshView):
 
 class LogoutAPIView(generics.GenericAPIView):
     """Log out by blacklisting the refresh token."""
+    serializer_class = LogoutSerializer
     permission_classes = [IsAuthenticated]
     throttle_scope = 'auth'
 
     def post(self, request):
-        token = request.data.get('refresh')
-        if not isinstance(token, str) or not token:
-            return Response(
-                {'refresh': ['This field is required.']},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        token = serializer.validated_data['refresh']
         try:
             RefreshToken(token).blacklist()
         except TokenError:
