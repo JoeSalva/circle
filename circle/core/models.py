@@ -3,6 +3,7 @@ from django.db import models
 from django.db.models import Q
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import AbstractUser
+from core.validators import validate_image_upload
 
 
 class User(AbstractUser):
@@ -43,7 +44,12 @@ class Post(models.Model):
     post_id = models.UUIDField(primary_key=True, default=uuid.uuid4)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='posts', db_index=True)
     post = models.CharField(max_length=1000)
-    image = models.ImageField(upload_to='core/posts/', null=True, blank=True)
+    image = models.ImageField(
+        upload_to='core/posts/',
+        null=True,
+        blank=True,
+        validators=[validate_image_upload],
+    )
     visibility = models.CharField(max_length=10, choices=VISIBILITY_CHOICES, default='public', db_index=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -81,7 +87,12 @@ class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='comments', db_index=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user_comment', db_index=True)
     comment = models.CharField(max_length=1000)
-    image = models.ImageField(upload_to='comments/', null=True, blank=True)
+    image = models.ImageField(
+        upload_to='comments/',
+        null=True,
+        blank=True,
+        validators=[validate_image_upload],
+    )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
