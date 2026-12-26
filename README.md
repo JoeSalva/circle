@@ -1,5 +1,7 @@
 # Circle Social Media API
 
+[![Tests](https://github.com/JoeSalva/circle/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/JoeSalva/circle/actions/workflows/tests.yml)
+
 Circle is a Django REST Framework backend for a social media platform. It models the core interactions behind a feed-based product: users can register, authenticate with JWTs, create posts, comment, like, save posts, follow other users, and view profile and feed endpoints.
 
 The project is organized as a production-style API rather than a tutorial prototype. It uses a custom user model, normalized relationship tables for social interactions, filtered and paginated list endpoints, OpenAPI documentation through drf-spectacular, Redis-backed infrastructure for caching/Celery, and query optimizations such as `select_related`, `prefetch_related`, and annotated counts.
