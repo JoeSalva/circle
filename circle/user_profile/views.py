@@ -60,7 +60,17 @@ class RetrieveUsersProfile(ReadThrottleMixin, generics.RetrieveAPIView):
             total_posts=visible_posts_count(self.request.user),
             following=Count('user__follower', distinct=True),
             followers=Count('user__followed', distinct=True),
-        ).select_related('user')
+        ).select_related('user'
+                         ).prefetch_related(
+                             Prefetch('user__follower',
+                                       queryset=Following.objects.filter(following=self.request.user),
+                                       to_attr='following_me',
+                                       ),
+                            Prefetch('user__followed',
+                                      queryset=Following.objects.filter(follower=self.request.user),
+                                      to_attr='followed_by_me'
+                                      ),
+                         )
 
 
 class RetrieveLoggedUserProfile(ReadThrottleMixin, generics.RetrieveUpdateAPIView):

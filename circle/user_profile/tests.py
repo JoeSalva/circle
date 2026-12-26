@@ -1,7 +1,7 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework import status
-from core.models import User, Post
+from core.models import User, Post, Following
 from .models import Profile
 
 
@@ -27,6 +27,38 @@ class ProfileAPITestCase(TestCase):
         response = self.client.get(f'/user/{self.user2.id}/profile/') # type: ignore
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['username'], 'testuser2') # type: ignore
+
+    def test_retrieve_profile_flags_when_not_following(self):
+        """Test follow flags are false when there is no follow in either direction."""
+        response = self.client.get(f'/user/{self.user2.id}/profile/') # type: ignore
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data['user_follows']) # type: ignore
+        self.assertFalse(response.data['follows_user']) # type: ignore
+
+    def test_retrieve_profile_flags_when_current_user_follows(self):
+        """Test user_follows is true when the current user follows the profile user."""
+        Following.objects.create(follower=self.user, following=self.user2)
+        response = self.client.get(f'/user/{self.user2.id}/profile/') # type: ignore
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data['user_follows']) # type: ignore
+        self.assertFalse(response.data['follows_user']) # type: ignore
+
+    def test_retrieve_profile_flags_when_profile_user_follows(self):
+        """Test follows_user is true when the profile user follows the current user."""
+        Following.objects.create(follower=self.user2, following=self.user)
+        response = self.client.get(f'/user/{self.user2.id}/profile/') # type: ignore
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data['user_follows']) # type: ignore
+        self.assertTrue(response.data['follows_user']) # type: ignore
+
+    def test_retrieve_profile_flags_when_both_follow(self):
+        """Test both follow flags are true when both users follow each other."""
+        Following.objects.create(follower=self.user, following=self.user2)
+        Following.objects.create(follower=self.user2, following=self.user)
+        response = self.client.get(f'/user/{self.user2.id}/profile/') # type: ignore
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data['user_follows']) # type: ignore
+        self.assertTrue(response.data['follows_user']) # type: ignore
 
     def test_retrieve_logged_user_profile(self):
         """Test retrieving current user's profile."""
