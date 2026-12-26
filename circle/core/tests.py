@@ -1,6 +1,10 @@
+from unittest.mock import MagicMock, patch
+from django.db import DatabaseError
 from django.test import TestCase
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from rest_framework import status
+from rest_framework.test import APIClient
 from .models import User, Post, Like, Comment, Following, Saved
 
 
@@ -166,3 +170,25 @@ class SavedModelTestCase(TestCase):
         """Test user can only save a post once."""
         with self.assertRaises(Exception):
             Saved.objects.create(user=self.user, post=self.post)
+
+
+class HealthCheckAPITestCase(TestCase):
+    """Test cases for the health endpoint."""
+
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_health_returns_ok(self):
+        """Test health returns 200 without authentication."""
+        response = self.client.get('/health/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, {'status': 'ok'}) # type: ignore
+
+    def test_health_returns_503_when_database_fails(self):
+        """Test health returns 503 when the database is not reachable."""
+        fake_connections = MagicMock()
+        fake_connections.__getitem__.return_value.cursor.side_effect = DatabaseError('down')
+        with patch('core.views.connections', fake_connections):
+            response = self.client.get('/health/')
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(response.data, {'status': 'unavailable'}) # type: ignore
